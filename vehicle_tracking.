@@ -1,0 +1,41 @@
+# IoT-enabled Vehicle Tracking System
+
+# Import libraries
+import serial
+import time
+import requests
+
+# GPS and GSM Module Configuration
+gps_serial = serial.Serial("/dev/ttyAMA0", baudrate=9600, timeout=1)
+cloud_url = "https://example.com/vehicle-data"   # Replace with your server link
+
+# Function to read GPS data
+def read_gps():
+    while True:
+        data = gps_serial.readline().decode('ascii', errors='replace')
+        if data.startswith('$GPGGA'):
+            parts = data.split(',')
+            if len(parts) > 5:
+                latitude = parts[2]
+                longitude = parts[4]
+                return latitude, longitude
+        time.sleep(1)
+
+# Function to send GPS data to cloud
+def send_to_cloud(lat, lon):
+    payload = {'latitude': lat, 'longitude': lon}
+    try:
+        response = requests.post(cloud_url, data=payload)
+        if response.status_code == 200:
+            print("Data sent successfully")
+        else:
+            print("Failed to send data")
+    except Exception as e:
+        print("Error:", e)
+
+# Main Program Loop
+while True:
+    lat, lon = read_gps()
+    print("Latitude:", lat, "Longitude:", lon)
+    send_to_cloud(lat, lon)
+    time.sleep(5)
